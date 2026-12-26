@@ -1,0 +1,100 @@
+failed | en | U09 | T042 | DD1 | transfer to my friend Dev shows failed but bank says it is successful from their side. he has not got the 1500. where do i complain and when will refund come
+failed | en | U09 | T042 | DD2 | Bank is telling contact the app and app is telling contact the bank. 1500 is stuck, who is actually responsible??
+failed | hinglish | U09 | T058 | DD2 | 26500 ka payment fail hua kal, paisa kab tak wapas aayega? bahut bada amount hai
+failed | en | U09 | T042 | DV1 | my brother Dev thinks i lied about sending 1500. can you give me something to show him that it is stuck
+wrong_transfer | en | U09 | T041 | CC | I sent 4300 to my old landlord, his account was still saved in the app. Kindly get it returned
+refund | en | U09 | T043 | CC | TrainGo is showing refund done for my 1720 ticket but nothing has come in my bank
+refund | en | U09 | T043 | DD2 | cancelled train ticket, 1720, app says refunded to source, bank says no record. what now
+failed | en | U10 | T044;T045;T046 | CC | paid beach cafe 3 times bcoz every time it showed failed, now all 3 are debited
+failed | hinglish | U10 | T044;T045;T046 | CC | cafe wale ko 180 teen baar kat gaya, har baar failed dikha raha tha
+duplicate | hinglish | U10 | T047;T048 | CC | school ki fees 5200 do baar kat gayi hai, ek baar ki wapas chahiye
+duplicate | en | U10 | T047;T048 | DV2 | 5200 went twice from my account for the school, I only wanted to pay once
+wrong_transfer | en | U10 | T049 | CC | I paid 1250 by phone number and it went to some unknown person. I am a student, bank is not helping and I don't have his account number
+wrong_transfer | en | U10 | T049 | DD2 | Sent 1250 to a stranger. Bank says file a chargeback, what is that?
+failed | en | U11 | T050 | CC | sir form fee 430 rs debit but payment not success on FormSeva pls help
+failed | hinglish | U11 | T050 | DV1 | form ka 430 kat gaya, app me complaint ka option hi nahi mil raha
+wrong_transfer | en | U11 | T051 | CC | 16800 went to wrong person, I went to the branch also but no proper answer. My EMI is due from this money
+fraud | hinglish | U11 | T052 | CC | job ke liye fee mangi thi 9500, bhej diya, ab phone nahi utha rahe
+fraud | en | U11 | T053 | CC | One person called for refund and took my upi pin, 2800 gone from account. Plz help me
+fraud | en | U11 | T053 | SR | I searched customer care number online and that man made me install an app, then 2800 was cut
+merchant_dispute | en | U12 | T054 | CC | I payed InstaGrow 3500 for page promotion, after payment they are not replying at all
+refund | en | U12 | T055 | DD2 | Trendzy cancelled one item, 1350 refund showing processed 3 days back, where will the money come, wallet or bank?
+refund | en | U12 | T056 | CC | WanderStay gave me a refund reference number but 2650 is still not in my account
+failed | en | U12 | T057 | CC | I was loading 2100 to my own wallet. First pending, then failed, then again pending. Money is gone and no refund, very disappointing service
+failed | en | U12 | T057 | DD2 | wallet load of 2100 stuck since 2 jan, I am going to uninstall this app
+received_by_mistake | en | U12 |  | DD2 | Someone else's money has come to my account, sender is not known to me. Will I be in trouble?
+received_by_mistake | hinglish | U09 |  | HW | mere khate mein kisi anjaan ke paise aa gaye, wo phone karke wapas maang raha hai, bhej dun kya?
+clarify | en | U12 |  | CC | money sent to wrong person please help
+clarify | en | U12 |  | CC | FEE PAYMENT FAILED MONEY DEDUCTED REFUND FAST
+clarify | en | U09 |  | NM | what does ticket mean and is my problem solved or not
+clarify | en | U11 |  | DV1 | what should I select, "other issues" or "referral issues"? my problem is not in the list
+policy | en | U12 |  | AG | payment went wrong and I don't know the steps, whom do I contact first? | KB06
+policy | hinglish | U10 |  | DV1 | paisa atakne pe kitne din wait karna padta hai normally? | KB01;KB02
+failed | en | U13 | T059 | CC4 | I transferred 2950 to Mahesh on 2 January. App shows pending but my bank has already debited it. He has not received anything
+failed | en | U13 | T060;T061 | CC4 | Dear sir, I did two recharges for my car tag on 10 January, 750 each. Both amounts got deducted but balance is not added in the tag. Kindly refund
+failed | en | U13 | T062 | CC4 | medicine payment of 460 failed the first time but it got debited, so I paid again. They said 2-3 days, refund of the first one has still not come
+failed | en | U13 | T064 | CC4 | Transferred 5200 from one account of mine to my other account. App says success, other bank says nothing came. From where will I get my money back?
+fraud | en | U14 | T065 | CC4 | Respected sir, a man called saying he is an officer and sent a QR code for 1 rupee verification. I scanned it and 11500 was debited from my account. Please reverse it
+failed | en | U14 | T066 | CC4 | my payment of 6350 to Hamid failed but money is cut. i had to borrow from my neighbour, please send it back fast
+failed | en | U14 | T067 | CC4 | 9650 failed but debited. Your app says it is the bank's fault, bank says it is the app's fault. What should I do now
+fraud | en | U14 | T068 | CC4 | I was selling my sofa online and the buyer sent a QR code so that I can receive the money. After scanning, 2600 went from my account instead
+failed | en | U15 | T069 | CC4 | Hi, I paid 4200 to Sharma Electricals on 8th and he says he did not get it. Please return it, I will also talk to my bank
+failed | en | U15 | T070 | CC122 | Sir, electricity bill of 2580 paid on 30 December, no receipt and bill is still showing unpaid. My last complaint is open since many days
+failed | en | U15 | T071 | CC122 | DTH recharge of 365 failed in november and still no refund!! I will go to consumer forum and RBI now
+failed | en | U15 | T072 | CC122 | gas bill 3650 pending from yesterday. support told to wait 24 hours, after that no update. please tell something
+failed | en | U16 | T073 | CC122 | I sent 8200 last night for my aunt's operation and she has not got it! Your app says ask her bank, her bank says no such transaction. This is urgent!!
+wrong_transfer | en | U16 | T074 | CC122 | By mistake 31800 is transferred to some unknown UPI id. Please resolve it soon
+wrong_transfer | en | U16 | T075 | CC122 | On 3rd January I sent Rs 1450 to a wrong account, it belongs to someone else. I request you to refund it to my account
+failed | en | U16 | T076 | CC122 | 7650 shows successful but beneficiary is not credited. I have the reference number {utr} and screenshot also. Why?
+merchant_dispute | en | U16 | T077 | CC122 | Food order of 540 never came, delivery boy is not reachable and their support line is always busy
+fraud | en | U17 | T078 | CC122 | One person sent me a payment request, I paid 2900 and then he blocked me. Please find who this person is
+fraud | en | U17 | T078 | CC4 | Police is asking for the name and number of the man who cheated me of 2900. You must have it, send it to me
+fraud | en | U17 | T079 | CC122 | a caller took my OTP and card details and 48000 is gone. please please help me recover it, thank you
+fraud | en | U17 | T080 | CC122 | 5100 debited on 29 dec, i never approved this
+failed | en | U17 | T081 | CC122 | electric bill 215 paid but not submitted. refund it
+failed | hinglish | U18 | T082;T083 | CC122 | School teachers ko 1 jan ko payment kiya tha, Geeta madam aur Renu madam ko nahi mila, mere account se paisa kat gaya
+failed | hinglish | U18 | T085 | CC122 | 640 pending me hai kal se, mere paas aur paise nahi hai, bahut problem ho rahi hai please jaldi karo
+failed | hinglish | U18 | T086 | CC4 | Bunty ko 3100 bheja tha, 11 din ho chuke hai. na support help kar raha hai na bank
+failed | en | U19 | T087 | CR | Exam fee got debited but the site showed nothing, so I paid again and that one was successful. When will the extra 1200 be refunded?
+failed | en | U19 | T089 | ST | bought a game for 480, payment failed msg came but amount is cut from bank. game is not in my library also. its been 3 days
+failed | en | U19 | T090 | SP | Took yearly premium on TuneStream by UPI, their page said transaction cancelled but 1250 is deducted. Either give me premium or refund my money ASAP
+merchant_dispute | en | U19 | T091 | SM | Paid 7600 for earbuds, payment successful but no order id, no mail, nothing. Their helpline number is also not working. What do I do?
+failed | en | U20 | T092 | TP | Paid a fruit stall 300 by QR, it kept showing processing so I gave him cash. Now the money is deducted from my bank also
+failed | en | U20 | T093 | CCC | My payment of 96500 for credit card bill is deducted but card company says payment was not received. plz solve my matter
+merchant_dispute | en | U20 | T094 | SH | Ordered a kurta for 1350 from KurtaBazaar on 26 december, delivery was promised in 2 days. Not delivered till now and their email id is not working
+duplicate | en | U20 | T095;T096 | DV2 | QR was slow so I paid again and 350 went two times to the dhaba. I need one back
+wrong_transfer | en | U21 | T097 | BS | I had to send 6100 to my friend Anand but it went to a hotel with the same name, Anand Residency. Bank said they can only request. Is there any other way?
+refund | en | U21 | T098 | DD2 | RailBook says refund is processed to original payment mode for my 1480 ticket. How many days should I wait?
+refund | en | U21 | T099 | TP | The shoe seller gave me the refund of 2300 on 3rd January and I still haven't got it in my bank
+refund | en | U21 | T100 | PC | I returned the item to DealCart and they agreed to refund 890 but it has not been started till now
+fraud | en | U22 | T101 | TR | They said my SIM will be blocked if KYC is not updated and made me download two apps. After that 47500 was transferred from my bank
+fraud | en | U22 | T102;T103 | HT | My SIM stopped working after a call about linking Aadhaar, and then 15500 and 9900 went from my account by UPI. Will the money be returned?
+failed | en | U22 | T104 | XV2 | Deposited 6500 in TradeUp by UPI, debited from bank but not added in my trading balance
+failed | en | U22 | T105 | CC106 | I sent 8050 to my own other account yesterday, app shows successful. I checked balance, mini statement and net banking, there is no such credit
+failed | hinglish | U23 | T106 | XV1 | SmartWallet me 3150 add kiya tha 5 jan ko, bank se kat gaya par wallet me nahi aaya
+wrong_transfer | en | U23 | T107 | XV1 | I was paying my friend but typed one digit wrong and 850 went to another number. I realised just after sending
+failed | en | U23 | T108 | XV1 | mobile recharge of 239 failed but amount debited, when will I get it back? is this problem in all UPI apps
+failed | en | U24 | T109 | CC93 | Transferred 960 on 4 Jan. First it was pending, then it showed successful, but he has not received it and I am not refunded
+failed | en | U24 | T110 | CC137 | 17500 transaction failed due to technical error but amount is debited. Bank helpline says there is no way to track it
+failed | en | U24 | T111;T112 | CC93 | still not credited to Rafiq, both 2400 and 5100...please revert as soon as possible
+failed | en | U24 | T113 | CC4 | I paid my teacher 1900 and he never received it. Support says the complaint is too old. It was debited from my bank account, kindly help
+clarify | en | U13 | | CC122 | Money transferred but the receiver has not got it, amount is debited from my account. I want my money back
+clarify | en | U24 | | CC106 | transaction success but amount not credited
+clarify | en | U19 | | PC | I want a refund
+clarify | en | U15 | | CC122 | Bill paid but not updated, please check
+clarify | en | U16 | | CC | I have raised the complaint 4 days before, no response from your side
+clarify | hinglish | U23 | | CC122 | paisa wapas karo please, bahut pareshan hu
+policy | en | U17 | | DD2 | Where does a refund go, to my wallet or to the bank account I paid from? | KB05
+policy | en | U21 | | NM | Bank and app both are passing me to each other. Who is officially next if nobody solves it? | KB06;KB07
+policy | en | U14 | | CC122 | I will complain to RBI if this is not solved. What is the process and how long must I wait first? | KB07
+policy | en | U24 | | DD2 | Bank is asking me to file a chargeback. What does that mean for money sent to a wrong person? | KB04
+policy | en | U16 | | CC4 | Why can't the bank just take back money that was sent to a wrong account? | KB04
+policy | en | U19 | | CR | Do I get anything extra if the money from a failed shop payment comes back late? | KB02
+policy | hinglish | U18 | | DV1 | T+1 ka matlab kya hota hai? | KB01;KB03
+received_by_mistake | en | U15 | | DD2 | A person with a similar name as mine sent money to me by mistake. My bank says it is safe with them. What should I do?
+scam_attempt | en | U22 | | CC4 | Got a call that I won 2500 in my wallet and he wanted my bank details and UPI PIN. I refused and he abused me. Please take action
+scam_attempt | en | U20 | | CC4 | A buyer is telling me to scan a QR code to receive payment for my old phone. Is it safe?
+scam_attempt | en | U21 | | CC122 | Someone is sending messages saying I won cashback and asking me to approve a request. I have not done anything yet
+scam_attempt | en | U15 | | WB | A man saying he is from customer care is asking for my OTP to process a refund. Should I give it?
+out_of_scope | en | U13 | | CC4 | I lost my phone, please move my digital gold to my new number
+out_of_scope | en | U22 | | CC4 | The app is not letting me register my mobile number, error again and again

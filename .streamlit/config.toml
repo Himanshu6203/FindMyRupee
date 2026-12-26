@@ -1,0 +1,21 @@
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#5A3FB0"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F0FB"
+textColor = "#231A42"
+borderColor = "#D9D1F0"
+font = "'Anek Latin', sans-serif"
+headingFont = "'Anek Latin', sans-serif"
+baseFontSize = 17
+baseRadius = "4px"
+showWidgetBorder = true
