@@ -19,5 +19,6 @@ PROJECT ASSUMPTION (demo app rule, not an RBI or NPCI rule):
 - Refund started 7 days ago or less: ask the customer to wait.
 - Refund started more than 7 days ago and not received: raise a ticket.
 - Merchant has not started the refund: raise a merchant dispute ticket.
+- These waiting times are ours. Never tell a customer that an official time limit has passed.
 
 Do not apply the ₹100 per day rule. It is for failed payments only.

@@ -93,6 +93,8 @@ def facts(answer: Answer) -> str:
         rows.append(("Money due back by", day(answer.deadline)))
     if answer.compensation:
         rows.append(("Compensation due", rupees(answer.compensation)))
+    if answer.report_by and NOW.date() <= answer.report_by:
+        rows.append(("Report the fraud by", day(answer.report_by)))
     return "<dl class='facts'>" + "".join(f"<dt>{escape(k)}</dt><dd>{escape(v)}</dd>" for k, v in rows) + "</dl>" if rows else ""
 
 

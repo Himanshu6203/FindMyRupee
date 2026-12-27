@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import threading
 import time
+from collections import deque
 
 from google import genai
 from google.genai import errors, types
@@ -26,8 +27,8 @@ class AIUnavailable(Exception):
 class Gemini:
     def __init__(self, key: str, model: str = MODEL, per_minute: int = REQUESTS_PER_MINUTE, base_url: str | None = None):
         self.model = model
-        self.gap = 60 / per_minute if per_minute else 0
-        self.next_turn = 0.0
+        self.recent = deque(maxlen=per_minute) if per_minute else None      # when the latest requests were sent
+        self._this_thread = threading.local()
         self.max_wait = None        # the app sets this, so that a visitor never waits long. The evaluation waits as long as it takes.
         self.lock = threading.Lock()
         self.client = genai.Client(api_key=key, http_options=types.HttpOptions(
@@ -60,13 +61,20 @@ class Gemini:
                 raise AIUnavailable(f"Could not reach Gemini: {type(e).__name__}") from e
 
     def _wait_for_turn(self) -> None:
-        """Spaces requests out so that we stay under the per-minute limit."""
+        """Keeps us under the per-minute limit. A few requests in a row are fine, so a single answer is not slowed down."""
+        if self.recent is None:
+            return
         with self.lock:
             now = time.monotonic()
-            start = max(now, self.next_turn)
+            start = max(now, self.recent[0] + 61) if len(self.recent) == self.recent.maxlen else now
             if self.max_wait is None or start - now <= self.max_wait:
-                self.next_turn = start + self.gap
+                self.recent.append(start)
+        self._this_thread.waited = self.time_waited() + start - now
         self._pause(start - now)
+
+    def time_waited(self) -> float:
+        """Seconds this thread has waited for our own speed limit. Answer times leave this out."""
+        return getattr(self._this_thread, "waited", 0.0)
 
     def _pause(self, seconds: float) -> None:
         if self.max_wait is not None and seconds > self.max_wait:

@@ -66,7 +66,7 @@ class Customer:
                 notes.append("No receiver with this name.")
             pool = hits or pool
         if on:
-            hits = [p for p in pool if p.day == on]
+            hits = [p for p in pool if p.day == on] or [p for p in pool if on in (p.refund_on, p.reversed_on)]
             if not hits:
                 notes.append("No payment on this date.")
             pool = hits or pool

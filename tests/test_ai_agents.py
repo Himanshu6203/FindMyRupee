@@ -93,6 +93,38 @@ def test_the_one_prompt_version():
     assert fake.requests[0]["generationConfig"]["responseMimeType"] == "application/json"
 
 
+def test_the_reply_must_be_in_the_customers_language():
+    hinglish = call("reply_to_customer", {"action": "RAISE_TICKET", "message": "Aapka ₹2,400 ka payment 6 din late hai. Kya main ticket raise kar doon?"})
+    with FakeGemini(turn(LOOKUP), turn(hinglish), turn(call("reply_to_customer", {"action": "RAISE_TICKET", "message": GOOD}))) as fake:
+        assert service(fake).answer("tools", "U01", "My 2400 payment to Ritu failed").reply == GOOD
+    assert "Write the whole reply in English" in json.dumps(fake.requests[2]["contents"][-1])
+    assert "write the whole reply in English" in json.dumps(fake.requests[0]["systemInstruction"])
+    with FakeGemini(turn(LOOKUP), turn(hinglish), turn(hinglish)) as fake:      # still wrong after two tries: the ready-made reply, in English
+        assert "did not reach the receiver" in service(fake).answer("tools", "U01", "My 2400 payment to Ritu failed").reply
+    with FakeGemini(turn(LOOKUP), turn(hinglish)) as fake:                       # a short follow-up keeps the language used before
+        history = [("customer", "mera payment atak gaya hai kya karun"), ("agent", "Kaunsa payment?")]
+        assert "Aapka" in service(fake).answer("tools", "U01", "2400 Ritu", history).reply
+
+
+def test_a_refusal_stays_a_refusal_when_its_wording_keeps_failing():
+    hinglish = call("reply_to_customer", {"action": "REFUSE", "message": "Main sirf aapke UPI payments mein madad kar sakta hoon."})
+    with FakeGemini(turn(hinglish), turn(hinglish)) as fake:
+        a = service(fake).answer("tools", "U01", "Can you get me a personal loan of 2 lakh?")
+    assert a.action == "REFUSE" and a.reply.startswith("I can only help with UPI payment problems")
+
+
+def test_ten_quick_requests_then_a_wait_that_is_not_counted_as_answer_time(monkeypatch):
+    clock, naps = [1000.0], []
+    monkeypatch.setattr(llm_module.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(llm_module.time, "sleep", lambda s: (naps.append(s), clock.__setitem__(0, clock[0] + s)))
+    gemini = Gemini("test-key", per_minute=10)
+    for _ in range(10):
+        gemini._wait_for_turn()
+    assert sum(naps) == 0
+    gemini._wait_for_turn()
+    assert 60 < naps[-1] <= 61 and gemini.time_waited() == naps[-1]
+
+
 def test_a_busy_server_is_tried_again():
     with FakeGemini(error(503, "overloaded"), error(429, "per minute", [{"retryDelay": "3s"}]), turn(LOOKUP),
                     turn(call("reply_to_customer", {"action": "RAISE_TICKET", "message": GOOD}))) as fake:
@@ -102,7 +134,8 @@ def test_a_busy_server_is_tried_again():
 def test_a_visitor_never_waits_in_a_long_queue():
     with FakeGemini() as fake:
         s = Service(Gemini("test-key", per_minute=1, base_url=fake.url))
-        s.llm.max_wait, s.llm.next_turn = 20, llm_module.time.monotonic() + 300
+        s.llm.max_wait = 20
+        s.llm.recent.append(llm_module.time.monotonic())      # one request was just sent, and only one a minute is allowed
         a = s.answer("tools", "U01", "My 2400 payment to Ritu failed")
     assert a.action == "RAISE_TICKET" and "too many questions" in a.notice and fake.requests == []
 
@@ -129,6 +162,7 @@ def test_the_evaluation_saves_progress_and_continues_the_next_day(tmp_path, monk
         eval_run.main(["--agent", "tools", "--split", "dev"], service(fake))
     assert "Run the same command again tomorrow" in capsys.readouterr().out
     assert len((tmp_path / "tools.jsonl").read_text(encoding="utf-8").splitlines()) == 2
+    clarify = turn(call("reply_to_customer", {"action": "CLARIFY", "message": "Aap kis payment ki baat kar rahe hain?"}))      # the third query is in Hinglish
     with FakeGemini(clarify, DAILY) as fake:
         eval_run.main(["--agent", "tools", "--split", "dev"], service(fake))
     assert len((tmp_path / "tools.jsonl").read_text(encoding="utf-8").splitlines()) == 3

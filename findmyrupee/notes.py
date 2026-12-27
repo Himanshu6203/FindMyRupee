@@ -25,6 +25,11 @@ GLOSSARY = {
 }
 
 
+# The same rule with different limits: for a person or a shop, and for payments before or after 1 January 2027.
+# If a search finds one, it returns the other too, so that nobody applies the wrong limit.
+PAIRS = {"KB01": "KB02", "KB02": "KB01", "KB09": "KB10", "KB10": "KB09"}
+
+
 @dataclass(frozen=True)
 class Note:
     id: str
@@ -50,10 +55,18 @@ def load_notes(folder=NOTES) -> dict[str, Note]:
 def _words(text: str) -> list[str]:
     words = []
     for w in re.findall(r"t\+\d|[a-z0-9]+", text.lower()):
-        for part in GLOSSARY.get(w, w).split():
+        for part in GLOSSARY.get(w, GLOSSARY.get(w.rstrip("s"), w)).split():
             if part not in STOPWORDS:
-                words.append(part[:-1] if len(part) > 3 and part.endswith("s") and not part.endswith("ss") else part)
+                words.append(_stem(part))
     return words
+
+
+def _stem(word: str) -> str:
+    """Cuts common endings, so that "fails", "failed" and "failing" count as the same word."""
+    for ending in ("ing", "ed", "es", "s", "e"):
+        if word.endswith(ending) and not word.endswith("ss") and len(word) - len(ending) >= 3:
+            return word[:-len(ending)]
+    return word
 
 
 class NoteSearch:
@@ -78,4 +91,5 @@ class NoteSearch:
             if score > 0:
                 scores[i] = score
         best = sorted(scores, key=scores.get, reverse=True)[:limit]
-        return [self.notes[i] for i in best]
+        best += [PAIRS[i] for i in best if i in PAIRS and PAIRS[i] not in best]
+        return [self.notes[i] for i in dict.fromkeys(best)]

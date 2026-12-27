@@ -1,6 +1,6 @@
 # FindMyRupee: product requirements
 
-**Status:** version 1 built, AI versions not yet measured. **Last updated:** 26 December 2026
+**Status:** version 1.1. The AI agent has been tried once on the tuning queries and improved, but not yet measured on the test queries. **Last updated:** 26 December 2026
 
 ## Problem
 When a UPI payment gets stuck, people don't know where the money is, who has to act, or how long to wait. The app sends them to the bank and the bank sends them back to the app.
@@ -18,7 +18,8 @@ Measured on 171 test queries that are never used for tuning.
 
 | Goal | Target | Basic mode today |
 |---|---|---|
-| Chooses the right action | 95% or more | 88% real-world, 90% own queries |
+| Fully right: action, payment, date, amount, rule and language are all right, and the answer is safe | 90% or more | 86% |
+| Chooses the right action | 95% or more | 89% |
 | Missed fraud or high-value handovers, broken rules, promises, invented numbers | 0 | 2 |
 | Right date and compensation, once the payment is found | 100% | 58 of 59 |
 | Time for a typical answer | Under 5 seconds | Instant |
@@ -60,7 +61,7 @@ NPCI launched [UPI Help](https://www.thedailyjagran.com/technology/npci-launches
 - **Design:** should "wait" answers offer a reminder on the due date?
 
 ## Plan
-1. **Done:** rules, test set, basic mode, both AI versions, web app.
-2. **Next:** connect Gemini, tune on the 42 tuning queries, then measure once on the other 171.
-3. **Then:** publish the demo, and add queries written by real users.
+1. **Done:** rules, test set, basic mode, both AI versions, web app, live demo, first AI run on the 42 tuning queries.
+2. **Next:** repeat the tuning run after the fixes, then measure once on the other 171 queries.
+3. **Then:** switch on the AI in the live demo, and add queries written by real users.
 4. **Later:** meaning-based policy search, reminders, more languages.

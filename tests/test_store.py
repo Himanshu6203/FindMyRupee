@@ -49,6 +49,11 @@ def test_a_name_shared_by_two_people_is_unclear():
     assert store.customer("U07").find("not_stated", payees=["ramesh"]).status == "several"
 
 
+def test_the_date_of_a_refund_also_finds_the_payment():
+    match = store.customer("U06").find("merchant_refund", payees=["PetPals"], on=date(2027, 1, 5))
+    assert ids(match) == ("found", ["T030"]) and not match.note
+
+
 def test_a_wrong_date_does_not_hide_the_payment():
     match = store.customer("U01").find("money_not_received", amounts=[2400], on=date(2027, 1, 7))
     assert ids(match) == ("found", ["T002"]) and match.note

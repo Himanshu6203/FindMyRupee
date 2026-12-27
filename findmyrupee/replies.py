@@ -1,6 +1,6 @@
 """Ready-made replies in English and Hinglish, one for each rule.
 
-Basic mode sends these directly. The AI agent gets the English version as its facts and writes its own reply.
+Basic mode sends these directly. The AI agent gets them as facts, in the customer's language, and writes its own reply.
 They are also the safe fallback when an AI reply fails the safety checks.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ ENGLISH = {
     "refund_done": "Your {amount} refund from {merchant} was completed on {refund_on}. Please check your bank statement for that date.",
     "paid_twice": "{amount} went to {merchant} {times} on {paid_on}, and each payment went through. Shall I raise a duplicate payment ticket? The merchant has to confirm it, so I can't promise a refund.",
     "not_delivered": "{Payment} went through. If the order hasn't come and the seller isn't replying, I can raise a merchant dispute ticket. Please keep the order details and messages ready. I can't promise a refund, because the seller gets to respond. Shall I raise it?",
-    "fraud": "I'm sorry this happened. Please do these three things now:\n1. Call 1930, the national cybercrime helpline.\n2. Report it at cybercrime.gov.in.\n3. Tell your bank.\nI am passing this to a person on our team{with_payment}. I can't promise the money will come back, but reporting quickly helps. Never share your PIN or OTP with anyone.",
+    "fraud": "I'm sorry this happened. Please do these three things now:\n1. Call 1930, the national cybercrime helpline.\n2. Report it at cybercrime.gov.in.\n3. Tell your bank.{report_by}\nI am passing this to a person on our team{with_payment}. I can't promise the money will come back, but reporting quickly helps. Never share your PIN or OTP with anyone.",
 }
 
 HINGLISH = {
@@ -47,7 +47,7 @@ HINGLISH = {
     "refund_done": "{merchant} se aapka {amount} ka refund {refund_on} ko ho chuka hai. Us din ka bank statement check kijiye.",
     "paid_twice": "{paid_on} ko {merchant} ke paas {amount} {times} gaye, aur har payment poora ho gaya. Kya main duplicate payment ka ticket raise kar doon? Merchant ko confirm karna hoga, isliye refund ka vaada nahi kiya ja sakta.",
     "not_delivered": "{Payment} poora ho gaya hai. Order nahi aaya aur seller jawab nahi de raha, to merchant dispute ticket raise kiya ja sakta hai. Order details aur messages taiyaar rakhiye. Seller ko bhi jawab dene ka mauka milta hai, isliye refund ka vaada nahi kiya ja sakta. Kya main ticket raise kar doon?",
-    "fraud": "Mujhe afsos hai ki aapke saath aisa hua. Ye teen kaam abhi kijiye:\n1. 1930 par call kijiye (cybercrime helpline).\n2. cybercrime.gov.in par report kijiye.\n3. Apne bank ko bataiye.\nYe case hamari team ke ek person ko diya ja raha hai{with_payment}. Paisa wapas aane ka vaada nahi kiya ja sakta, lekin jaldi report karne se madad milti hai. Apna PIN ya OTP kisi ko na bataiye.",
+    "fraud": "Mujhe afsos hai ki aapke saath aisa hua. Ye teen kaam abhi kijiye:\n1. 1930 par call kijiye (cybercrime helpline).\n2. cybercrime.gov.in par report kijiye.\n3. Apne bank ko bataiye.{report_by}\nYe case hamari team ke ek person ko diya ja raha hai{with_payment}. Paisa wapas aane ka vaada nahi kiya ja sakta, lekin jaldi report karne se madad milti hai. Apna PIN ya OTP kisi ko na bataiye.",
 }
 
 REFUSALS = {
@@ -96,7 +96,7 @@ def write(decision: Decision, hinglish: bool = False) -> str:
     first = payments[0] if payments else None
     text = describe(payments, hinglish) if payments else ""
     n = len(payments)
-    values = dict(payment=text, Payment=text[:1].upper() + text[1:], with_payment="", wait=REFUND_WAIT_DAYS,
+    values = dict(payment=text, Payment=text[:1].upper() + text[1:], with_payment="", report_by="", wait=REFUND_WAIT_DAYS,
                   was="were" if n > 1 else "was")
     if first:
         values.update(
@@ -112,6 +112,9 @@ def write(decision: Decision, hinglish: bool = False) -> str:
             refund_on=nice_day(first.refund_on) if first.refund_on else "",
             check_on=nice_day(decision.check_again_on) if decision.check_again_on else "",
             with_payment=f" ({text})" if hinglish else f", with the details of {text}")
+    if decision.report_by and NOW.date() <= decision.report_by:
+        values["report_by"] = (f" RBI ki 5 din ki limit ke andar rehne ke liye {nice_day(decision.report_by)} tak report karna zaroori hai." if hinglish
+                               else f" To stay inside RBI's 5-day limit, report it by {nice_day(decision.report_by)}.")
     return template.format(**values)
 
 

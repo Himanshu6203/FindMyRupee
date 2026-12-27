@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from .config import COMPENSATION_PER_DAY, HIGH_VALUE, REFUND_WAIT_DAYS, REVERSAL_DAYS
+from .config import COMPENSATION_PER_DAY, FRAUD_REPORT_DAYS, HIGH_VALUE, REFUND_WAIT_DAYS, REVERSAL_DAYS, SMALL_FRAUD_CAP, SMALL_FRAUD_MAX_LOSS, SMALL_FRAUD_PERCENT
 from .models import Decision, Payment
 
 NEW_FRAUD_RULES_FROM = date(2027, 1, 1)
@@ -24,7 +24,20 @@ def decide(payments: list[Payment], problem: str, today: date) -> Decision:
     main = min(results, key=lambda d: MOST_SERIOUS_FIRST.index(d.action))
     return Decision(kind=main.kind, action=main.action, policy_ids=main.policy_ids, payments=tuple(payments),
                     deadline=main.deadline, days_late=main.days_late, check_again_on=main.check_again_on,
-                    compensation=sum(d.compensation for d in results))
+                    compensation=sum(d.compensation for d in results), **(_fraud_limits(payments) if main.kind == "fraud" else {}))
+
+
+def _fraud_limits(payments: list[Payment]) -> dict:
+    """The last safe day to report a fraud, and the most RBI's small-fraud compensation could be.
+
+    RBI counts five calendar days from the payment, but does not say whether the payment day itself counts. We count it,
+    because the earlier date is the safe one. Payments before 2027 use working days, so there is no date to give.
+    """
+    if any(p.day < NEW_FRAUD_RULES_FROM for p in payments):
+        return {}
+    loss = sum(p.amount for p in payments)
+    most = min(loss * SMALL_FRAUD_PERCENT // 100, SMALL_FRAUD_CAP) if loss <= SMALL_FRAUD_MAX_LOSS else 0
+    return dict(report_by=min(p.day for p in payments) + timedelta(days=FRAUD_REPORT_DAYS - 1), most_compensation=most)
 
 
 def _decide_one(p: Payment, problem: str, today: date) -> Decision:

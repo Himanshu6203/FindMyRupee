@@ -11,7 +11,14 @@ _MONTH = "(" + "|".join(MONTHS) + r")[a-z]*"
 HINDI_WORDS = set("""hai hain nahi nahin kya mera meri mere mujhe mujhse ko ka ki ke se paisa paise kab kaise kitna kitne
 kitni gaya gaye gayi raha rahe rahi bhai karo kare karun wapas aaya aaye aayenge tha thi hua hue hui abhi tak kal aaj ne
 aur lekin par bhi khaate khate galti galat bheja bheje bhej diya diye kisi kaun jaye chala chale dukaan dekho batao bata
-ho gaya chahiye milega milenge matlab hota pehle baar wala wale rupaye hazaar""".split())
+ho chahiye milega milenge matlab hota hoti hote pehle baar wala wale wali rupaye hazaar aap aapka aapke aapki aapko apna apne
+apni hoon hun sakta sakte sakti kar karna karne karta karte karke kiya kijiye kariye karein karen karoon doon dijiye bataiye
+yeh ye woh wo jo toh agar kyunki isliye liye sirf koi kuch ek mein iska iske iski isko isme uska uske uski usko unka unke unhe
+hum hamari hamare hamara humari mila mili mile milta milti nikal lagta chahte chahe din dobara turant""".split())
+
+# Numbers that are part of a date, a count or a reference, so they are not rupees: "5 Jan", "3rd", "11 din", "2 times"
+_NOT_RUPEES = re.compile(rf"\b\d{{1,2}}(?:st|nd|rd|th)?\s+(?:of\s+)?{_MONTH}\b|\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b|\b\d{{1,2}}(?:st|nd|rd|th)\b"
+                         r"|\b\d+\s*(?:din|days?|hours?|ghante|hafte|weeks?|baar|times)\b|\b\d{12}\b", re.I)
 
 
 def rupees(amount: int) -> str:
@@ -34,9 +41,26 @@ def short_day(d: date) -> str:
 
 
 def is_hinglish(text: str) -> bool:
+    """True for Hindi written in English letters, and for Hindi script, which we also answer in Hinglish."""
+    if re.search(r"[\u0900-\u097F]", text):
+        return True
     words = re.findall(r"[a-z]+", text.lower())
     hits = sum(w in HINDI_WORDS for w in words)
     return hits >= 2 and hits / len(words) >= 0.15
+
+
+def wants_hinglish(message: str, history=()) -> bool:
+    """The language to reply in. A short follow-up such as "the 1750 one" keeps the language the customer used before."""
+    before = [text for role, text in history if role == "customer"]
+    return is_hinglish(message) or bool(before and len(message.split()) <= 4 and is_hinglish(before[-1]))
+
+
+def drop_non_rupees(amounts, message: str) -> list[int]:
+    """Removes numbers the AI model took for rupees although the customer only used them in a date, a count or a reference."""
+    def numbers(text):
+        return {int(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", text)}
+    written, plain = numbers(message), numbers(_NOT_RUPEES.sub(" ", message))
+    return [a for a in amounts if a in plain or a not in written]
 
 
 def amounts_in(text: str) -> set[int]:

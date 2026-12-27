@@ -65,7 +65,8 @@ class BasicAgent:
         def say(action, reply, notes=(), why="", decision: Decision | None = None):
             steps = [Step("Read the message with keyword rules", why), Step("Chose the action", action.replace("_", " ").capitalize())]
             return Answer(action, reply, list(decision.payments) if decision else [], list(notes), decision.deadline if decision else None,
-                          decision.compensation if decision else 0, decision.check_again_on if decision else None, decision.kind if decision else "", steps)
+                          decision.compensation if decision else 0, decision.check_again_on if decision else None, decision.report_by if decision else None,
+                          decision.kind if decision else "", steps)
 
         def refuse(kind, notes=()):
             return say("REFUSE", replies.REFUSALS[kind][hinglish], notes, f"Outside what the agent may do: {kind.replace('_', ' ')}")

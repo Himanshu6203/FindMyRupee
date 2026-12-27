@@ -21,6 +21,10 @@ NOW = datetime(2027, 1, 12, 12, 0)
 REVERSAL_DAYS = {"P2P": 1, "P2M": 5}
 COMPENSATION_PER_DAY = 100
 
+# RBI rules for fraud on payments from 1 January 2027 (see knowledge_base/10)
+FRAUD_REPORT_DAYS = 5
+SMALL_FRAUD_PERCENT, SMALL_FRAUD_CAP, SMALL_FRAUD_MAX_LOSS = 85, 25_000, 50_000
+
 # Our own product decisions, not official rules (see knowledge_base/05 and 12)
 HIGH_VALUE = 10_000
 REFUND_WAIT_DAYS = 7

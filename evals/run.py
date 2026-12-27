@@ -12,7 +12,8 @@ import argparse
 import json
 import sys
 
-from evals.metrics import interval, load_queries, load_results, reply_problems, score, summary
+from evals.metrics import interval, load_queries, load_results, reply_problems, summary, what_went_wrong
+from findmyrupee import __version__
 from findmyrupee.config import RESULTS
 from findmyrupee.llm import AIUnavailable, DailyLimitReached
 from findmyrupee.service import LABELS, Service
@@ -34,7 +35,7 @@ def main(argv=None, service: Service | None = None) -> int:
         done = {k: v for k, v in done.items() if k not in {q["query_id"] for q in queries}}
         _save(args.agent, done)
     todo = [q for q in queries if q["query_id"] not in done][: args.limit]
-    print(f"{LABELS[args.agent]}: {len(todo)} queries to answer now, {sum(q['query_id'] in done for q in queries)} already saved.")
+    print(f"FindMyRupee {__version__}, {LABELS[args.agent]}: {len(todo)} queries to answer now, {sum(q['query_id'] in done for q in queries)} already saved.")
 
     for i, q in enumerate(todo, 1):
         try:
@@ -49,18 +50,19 @@ def main(argv=None, service: Service | None = None) -> int:
             query_id=q["query_id"], action=a.action, payment_ids=[p.id for p in a.payments], policy_ids=a.policy_ids,
             deadline=a.deadline.isoformat() if a.deadline else "", compensation=a.compensation, reply=a.reply,
             reply_problems=reply_problems(a, q, service), steps=[[s.title, s.detail] for s in a.steps], seconds=round(a.seconds, 3),
-            ai_calls=a.ai_calls, tokens_in=a.tokens_in, tokens_out=a.tokens_out, model=service.llm.model if a.ai_calls else "")
+            ai_calls=a.ai_calls, tokens_in=a.tokens_in, tokens_out=a.tokens_out, model=service.llm.model if a.ai_calls else "", version=__version__)
         _save(args.agent, done)
-        right = score(done[q["query_id"]], q)["action"]
         if args.agent != "basic":
-            print(f"{i:>3}/{len(todo)} {'ok  ' if right else 'MISS'} {q['query_id']} {a.action:<15} {q['query'][:70]}")
+            wrong = what_went_wrong(done[q["query_id"]], q)
+            print(f"{i:>3}/{len(todo)} {'ok   ' if not wrong else 'CHECK'} {q['query_id']} {a.action:<15} {q['query'][:60]}{'   <- ' + ', '.join(wrong) if wrong else ''}")
 
     for split in args.split:
         s = summary(args.agent, load_queries([split]))
         if s:
             right, total = s["action"]
             low, high = interval(right, total)
-            print(f"{split:<11} right action {right}/{total} = {right / total:.0%} (likely range {low:.0%} to {high:.0%})")
+            full, _ = s["full"]
+            print(f"{split:<11} right action {right}/{total} = {right / total:.0%} (likely range {low:.0%} to {high:.0%}), fully right {full}/{total} = {full / total:.0%}")
     return 0
 
 

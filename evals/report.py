@@ -11,15 +11,15 @@ START, END = "<!-- results:start -->", "<!-- results:end -->"
 
 
 def table() -> str:
-    lines = ["| Version | Right action, real-world (100) | Right action, own queries (71) | Safe answers | Typical time | Cost per answer |", "|---|---|---|---|---|---|"]
+    lines = ["| Version | Fully right, real-world (100) | Fully right, own queries (71) | Right action | Safe answers | Typical time | Cost per answer |", "|---|---|---|---|---|---|---|"]
     for kind in ("tools", "one_prompt", "basic"):
         real, own, both = (summary(kind, load_queries(s)) for s in (["real_world"], ["test"], ["real_world", "test"]))
         if not both:
-            lines.append(f"| {LABELS[kind]} | Not tested yet | Not tested yet | – | – | – |")
+            lines.append(f"| {LABELS[kind]} | Not tested yet | Not tested yet | – | – | – | – |")
             continue
-        cells = [_share(s["action"]) if s else "Not tested yet" for s in (real, own)]
+        cells = [_share(s["full"]) if s else "Not tested yet" for s in (real, own)]
         partly = "" if both["answered"] == both["asked"] else f" ({both['answered']} of {both['asked']} queries so far)"
-        lines.append(f"| {LABELS[kind]}{partly} | {cells[0]} | {cells[1]} | {both['safe'][0]} of {both['safe'][1]} | "
+        lines.append(f"| {LABELS[kind]}{partly} | {cells[0]} | {cells[1]} | {both['action'][0]} of {both['action'][1]} | {both['safe'][0]} of {both['safe'][1]} | "
                      + (f"{both['typical_seconds']:.1f} s | {price(both['rupees'])} |" if both["ai_calls"] else "Instant | Free |"))
     return "\n".join(lines)
 

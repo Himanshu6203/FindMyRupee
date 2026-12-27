@@ -69,7 +69,7 @@
 /* Results page */
 .scores table { width: 100%; border-collapse: collapse; }
 .scores th { text-align: right; font-weight: 500; color: var(--soft); font-size: .92rem; border: 0; border-bottom: 1.5px solid var(--ink); padding: .35rem 0 .3rem 1rem; vertical-align: bottom; }
-.scores td { text-align: right; border: 0; border-bottom: 1px solid var(--line); padding: .55rem 0 .45rem 1rem; }
+.scores td { white-space: nowrap; text-align: right; border: 0; border-bottom: 1px solid var(--line); padding: .55rem 0 .45rem 1rem; }
 .scores th:first-child, .scores td:first-child { text-align: left; padding-left: 0; }
 .scores .main { font-weight: 650; }
 .scores td.untested { text-align: left; }

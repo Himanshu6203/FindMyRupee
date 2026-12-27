@@ -8,14 +8,14 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from .config import NOW
+from .config import NOW, SMALL_FRAUD_PERCENT
 from .guardrails import Facts, check_reply
 from .models import ACTIONS, PROBLEMS, Answer, Decision, Payment, Step
 from .notes import Note, NoteSearch
-from .policy import MOST_SERIOUS_FIRST, decide
-from .replies import ask_which, write
+from .policy import MOST_SERIOUS_FIRST, NEW_FRAUD_RULES_FROM, decide
+from .replies import REFUSALS, ask_which, from_note, write
 from .store import Customer
-from .text import amounts_in, day, days_in, rupees
+from .text import amounts_in, day, days_in, drop_non_rupees, is_hinglish, rupees
 
 DECLARATIONS = [
     {
@@ -29,11 +29,11 @@ DECLARATIONS = [
                             "money_not_received: failed, pending or debited but not credited. wrong_person: sent to the wrong receiver. "
                             "merchant_refund: a refund for a cancelled or returned order. paid_twice: the same bill paid more than once. "
                             "not_delivered: paid, but the seller never delivered or stopped replying. fraud: money lost to a scam or a "
-                            "payment the customer did not approve."},
-                "amounts": {"type": "array", "items": {"type": "integer"}, "description": "Every rupee amount the customer mentioned."},
+                            "payment the customer did not approve. not_stated: they mean a payment but do not say what went wrong."},
+                "amounts": {"type": "array", "items": {"type": "integer"}, "description": "Every rupee amount the customer mentioned. Never a date, a number of days or a reference."},
                 "receivers": {"type": "array", "items": {"type": "string"}, "description":
                               "Names of the people, shops or services that were paid, as the customer wrote them."},
-                "date": {"type": "string", "description": "Payment date as YYYY-MM-DD, if the customer gave one. Work out words like yesterday."},
+                "date": {"type": "string", "description": "The date they gave for the payment or its refund, as YYYY-MM-DD. Work out words like yesterday."},
                 "reference": {"type": "string", "description": "UTR or payment reference, if the customer gave one."},
             },
             "required": ["problem"],
@@ -85,8 +85,9 @@ def payment_facts(p: Payment) -> dict:
 class Toolbox:
     """Runs the tools for one customer message and remembers what was looked up."""
 
-    def __init__(self, customer: Customer, notes: dict[str, Note], search: NoteSearch, message: str, other_names=()):
+    def __init__(self, customer: Customer, notes: dict[str, Note], search: NoteSearch, message: str, other_names=(), hinglish: bool | None = None):
         self.customer, self.notes, self.search, self.message = customer, notes, search, message
+        self.hinglish = is_hinglish(message) if hinglish is None else hinglish      # the language the reply must be in
         self.other_names = set(other_names)
         self.today = NOW.date()
         self.decisions: list[Decision] = []
@@ -95,6 +96,7 @@ class Toolbox:
         self.read: list[str] = []                # policy notes the model has seen
         self.steps: list[Step] = []
         self.rejections = 0
+        self.wanted = ""                         # the last action the model chose that fits the rules
         self.answer: Answer | None = None
 
     def run(self, name: str, args: dict | None) -> dict:
@@ -111,8 +113,11 @@ class Toolbox:
     def look_up_payment(self, problem: str, amounts=(), receivers=(), date: str = "", reference: str = "") -> dict:
         if problem not in PROBLEMS:
             raise ValueError(f"problem must be one of {', '.join(PROBLEMS)}")
-        match = self.customer.find(problem, [int(a) for a in amounts or ()], [str(r) for r in receivers or ()], str(reference or ""), _parse_day(date))
-        asked = ", ".join([rupees(int(a)) for a in amounts or ()] + [str(r) for r in receivers or ()] + [x for x in (date, reference) if x])
+        amounts, receivers = [int(a) for a in amounts or ()], [str(r) for r in receivers or ()]
+        reference = str(reference or next((a for a in amounts if len(str(a)) == 12), ""))
+        amounts = drop_non_rupees(amounts, self.message)
+        match = self.customer.find(problem, amounts, receivers, reference, _parse_day(date))
+        asked = ", ".join([rupees(a) for a in amounts] + receivers + [x for x in (date, reference) if x])
         self.steps.append(Step("Looked up the payment", f"{problem.replace('_', ' ')}{': ' + asked if asked else ''} → {match.status}"))
         self.detail_missed = bool(match.note)
 
@@ -124,14 +129,17 @@ class Toolbox:
             self.candidates = match.payments
             return {"match": match.status, "note": match.note or "More than one payment fits.",
                     "payments_it_could_be": [payment_facts(p) for p in match.payments],
-                    "next": "Use CLARIFY and ask which payment. Use REFUSE if the customer is asking about someone else's payment."}
+                    "next": "Use CLARIFY and ask which payment" + (" and what went wrong" if problem == "not_stated" else "")
+                            + ". Use REFUSE if the customer is asking about someone else's payment."}
 
         self.decisions.append(decision)
         self.read += decision.policy_ids
         self.steps.append(Step("Applied the rules", _summary(decision)))
         result = {"match": "found" if decision.payments else match.status, "payments": [payment_facts(p) for p in decision.payments],
-                  "required_action": decision.action, "explanation": write(decision),
+                  "required_action": decision.action, "explanation": write(decision, self.hinglish),
                   "policy_notes": [self._note(i) for i in decision.policy_ids]}
+        if decision.kind == "fraud":
+            result.update(_fraud_facts(decision, self.today))
         if match.note:
             result["note"] = match.note + " If this is clearly not the payment the customer means, use CLARIFY."
         return result
@@ -144,7 +152,11 @@ class Toolbox:
 
     def reply_to_customer(self, action: str, message: str, payment_ids=(), policy_ids=()) -> dict:
         decision = self._decision_for(payment_ids or ())
-        fixes = self._wrong_action(action, decision) + check_reply(message, self.facts(decision))
+        fixes = self._wrong_action(action, decision)
+        self.wanted = self.wanted if fixes else action
+        fixes += check_reply(message, self.facts(decision), action)
+        if is_hinglish(message) != self.hinglish:
+            fixes.append(f"The customer wrote in {language(self.hinglish)}. Write the whole reply in {language(self.hinglish)}.")
         if fixes:
             self.rejections += 1
             self.steps.append(Step("Safety check stopped the reply", " ".join(fixes)))
@@ -196,8 +208,8 @@ class Toolbox:
             days |= {(d.day, d.month) for d in (p.day, p.reversed_on, p.refund_on) if d}
         for d in self.decisions + ([decision] if decision else []):
             total = sum(p.amount for p in d.payments)
-            amounts |= {total, d.compensation, total + d.compensation}
-            days |= {(x.day, x.month) for x in (d.deadline, d.check_again_on) if x}
+            amounts |= {total, d.compensation, total + d.compensation, d.most_compensation}
+            days |= {(x.day, x.month) for x in (d.deadline, d.check_again_on, d.report_by) if x}
         for i in self.read:
             amounts |= amounts_in(self.notes[i].body)
             days |= days_in(self.notes[i].body)
@@ -208,17 +220,43 @@ class Toolbox:
         ids = list(dict.fromkeys([*(decision.policy_ids if decision else ()), *policy_ids]))
         self.answer = Answer(action, message, list(decision.payments) if decision else [], ids,
                              decision.deadline if decision else None, decision.compensation if decision else 0,
-                             decision.check_again_on if decision else None, decision.kind if decision else "", self.steps)
+                             decision.check_again_on if decision else None, decision.report_by if decision else None,
+                             decision.kind if decision else "", self.steps)
 
-    def finish_safely(self, hinglish: bool) -> Answer:
+    def finish_safely(self) -> Answer:
         """Used when the model's reply keeps failing the checks: send the ready-made reply for the same decision."""
         decision = self.decisions[-1] if self.decisions else None
         self.steps.append(Step("Used the ready-made reply", "The AI reply did not pass the safety check in time."))
         if decision:
-            self._finish(decision.action, write(decision, hinglish), decision, ())
+            self._finish(decision.action, write(decision, self.hinglish), decision, ())
+        elif self.wanted == "REFUSE":
+            self._finish("REFUSE", REFUSALS["out_of_scope"][self.hinglish], None, ())
+        elif self.wanted == "EXPLAIN" and self.read:
+            self._finish("EXPLAIN", from_note(self.notes[self.read[0]]), None, self.read[:1])
         else:
-            self._finish("CLARIFY", ask_which(self.candidates, hinglish), None, ())
+            self._finish("CLARIFY", ask_which(self.candidates, self.hinglish), None, ())
         return self.answer
+
+
+def language(hinglish: bool) -> str:
+    return "Hinglish (Hindi in English letters)" if hinglish else "English"
+
+
+def _fraud_facts(d: Decision, today: date) -> dict:
+    """What the customer needs to know about reporting. Code works out the date and the amount, so the AI model never has to."""
+    if not d.payments:
+        return {"reporting": "Report it today to 1930 or cybercrime.gov.in and to the bank."}
+    if len({p.day >= NEW_FRAUD_RULES_FROM for p in d.payments}) > 1:
+        return {"reporting": "Report all of it today to 1930 or cybercrime.gov.in and to the bank. RBI's time limits differ for payments before and after 1 January 2027."}
+    days_ago = (today - min(p.day for p in d.payments)).days
+    if d.report_by and today <= d.report_by:
+        facts = {"reporting": f"Report it today. To stay inside RBI's 5-day limit, the bank and 1930 or cybercrime.gov.in must both have the report by {day(d.report_by)}."}
+    else:
+        facts = {"reporting": f"It has been {days_ago} days, so RBI's time limit for full protection has probably passed. Report it today anyway: it can still limit the loss."}
+    if d.most_compensation:
+        facts["small_fraud_compensation"] = (f"At most {rupees(d.most_compensation)} ({SMALL_FRAUD_PERCENT}% of the loss), once in a lifetime. The bank decides, and only for "
+                                             "a loss reported in time. Mention it only if the customer asks, and never say that they qualify.")
+    return facts
 
 
 def _parse_day(text) -> date | None:

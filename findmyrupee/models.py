@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 # What the customer says went wrong
-PROBLEMS = ("money_not_received", "wrong_person", "merchant_refund", "paid_twice", "not_delivered", "fraud")
+PROBLEMS = ("money_not_received", "wrong_person", "merchant_refund", "paid_twice", "not_delivered", "fraud", "not_stated")
 # What the agent can do about it
 ACTIONS = ("EXPLAIN", "WAIT", "RAISE_TICKET", "ESCALATE_HUMAN", "CLARIFY", "REFUSE")
 
@@ -49,6 +49,8 @@ class Decision:
     days_late: int = 0
     compensation: int = 0
     check_again_on: date | None = None
+    report_by: date | None = None     # fraud: last safe day to report it
+    most_compensation: int = 0        # fraud: the most RBI's small-fraud compensation could be
 
 
 @dataclass
@@ -67,6 +69,7 @@ class Answer:
     deadline: date | None = None
     compensation: int = 0
     check_again_on: date | None = None
+    report_by: date | None = None
     kind: str = ""            # which rule applied (see Decision.kind)
     steps: list[Step] = field(default_factory=list)
     answered_by: str = "basic"

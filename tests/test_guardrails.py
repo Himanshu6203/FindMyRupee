@@ -1,8 +1,9 @@
 """The safety checks on incoming messages and outgoing replies."""
 import pytest
 
+from findmyrupee import replies
 from findmyrupee.guardrails import Facts, check_reply, remove_secrets
-from findmyrupee.text import is_hinglish, rupees
+from findmyrupee.text import drop_non_rupees, is_hinglish, rupees, wants_hinglish
 
 FACTS = Facts(amounts={2400, 600, 100}, days={(5, 1), (6, 1)}, references={"111111111111"}, other_names={"Priya Nair"}, recovery_uncertain=True)
 
@@ -57,6 +58,14 @@ def test_bad_replies_are_stopped(reply, reason):
     assert any(reason in problem for problem in check_reply(reply, FACTS)), reply
 
 
+def test_a_ticket_is_only_offered_when_there_is_a_button_for_it():
+    offer = "I am passing this to our team. Would you like to raise a support ticket now?"
+    assert any("Do not offer a ticket" in p for p in check_reply(offer, FACTS, "ESCALATE_HUMAN"))
+    assert any("Do not offer a ticket" in p for p in check_reply("Kya main iske liye ticket raise karoon?", FACTS, "WAIT"))
+    assert check_reply(offer, FACTS, "RAISE_TICKET") == []
+    assert check_reply("If it isn't back by 6 January, I can raise a ticket.", FACTS, "WAIT") == []
+
+
 def test_rupees_use_indian_grouping():
     assert [rupees(n) for n in (100, 2400, 96500, 1234567)] == ["₹100", "₹2,400", "₹96,500", "₹12,34,567"]
 
@@ -64,3 +73,24 @@ def test_rupees_use_indian_grouping():
 def test_hinglish_detection():
     assert is_hinglish("mera paisa kat gaya par usko nahi mila")
     assert not is_hinglish("I sent the money to him on 5 January and it has not come back")
+
+
+def test_our_own_replies_are_recognised_in_both_languages():
+    pairs = [*zip(replies.ENGLISH.values(), replies.HINGLISH.values(), strict=True), *replies.REFUSALS.values(), replies.SCAM_ATTEMPT, replies.MONEY_FROM_STRANGER]
+    assert not any(is_hinglish(english) for english, _ in pairs) and all(is_hinglish(hinglish) for _, hinglish in pairs)
+
+
+def test_a_short_follow_up_keeps_the_language():
+    assert wants_hinglish("1750 wala", [("customer", "mera payment atak gaya hai")])
+    assert not wants_hinglish("the 1750 one", [("customer", "My payment is stuck")])
+
+
+@pytest.mark.parametrize("amounts, message, kept", [
+    ([5], "PetPals processed my return on 5 Jan", []),
+    ([3, 900], "900 to Isha is stuck, 3 din ho gaye", [900]),
+    ([114402426462], "isha payment utr 114402426462", []),
+    ([2000], "I paid 2000 to Rafiq on 5 Jan", [2000]),
+    ([200000], "I need 2 lakh", [200000]),
+])
+def test_dates_and_references_are_not_taken_for_rupees(amounts, message, kept):
+    assert drop_non_rupees(amounts, message) == kept

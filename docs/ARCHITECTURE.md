@@ -51,6 +51,7 @@ flowchart TD
 | The final reply is also a tool call | It can be checked and sent back for fixing | One more request when a reply is rejected |
 | Gemini 3.5 Flash-Lite by default | Its free limit is [reported](https://imisofts.com/blog/gemini-api-free-tier-limits/) as 500 requests a day, against 20 for Gemini 3.8 Flash | Possibly weaker answers |
 | `generateContent` instead of Google's newer Interactions API | Fully supported, and we could test it properly with a local stand-in | Google recommends the newer API for new projects |
+| Code decides the reply language | In the first run, 6 of 42 replies were in the wrong one | Very short messages can be misread |
 | Keyword search instead of embeddings | There are only 13 notes, and the model writes its search in English | Will need changing if the notes grow |
 | Google's default temperature | Google warns against lowering it for Gemini 3 | Two runs can differ slightly |
 
@@ -58,11 +59,25 @@ flowchart TD
 1. PINs, OTPs and card numbers are hidden before a message leaves the app.
 2. The agent object holds one customer's payments, so there is nothing else to leak.
 3. The rule engine sets the action. The model cannot choose a different one, except to refuse, or to ask when a detail didn't match.
-4. Every reply is checked for promises, requests for codes, unknown amounts and dates, other customers' names and internal codes.
+4. Every reply is checked for promises, requests for codes, unknown amounts and dates, other customers' names, internal codes, the wrong language, and ticket offers where there is no ticket button.
 5. After two rejected replies, a ready-made reply is sent.
 6. A ticket is only raised when the customer presses the button or replies yes.
 
+## What the first real AI run showed
+On the 42 tuning queries, the agent chose the right action 39 times and gave no unsafe answer. Reading every reply showed that only 32 were fully right, so "fully right" is now the main score.
+
+| What went wrong | Why | Fix |
+|---|---|---|
+| 6 replies were in the wrong language | The model was only asked to match the customer | Code detects the language, tells the model, and sends back replies in the wrong one |
+| "5 Jan" was read as ₹5 | The model passed every number on as an amount | Code drops numbers that belong to a date, a count or a reference |
+| "ramesh wala payment dekho" was treated as a wrong transfer | The look-up tool made the model name a problem | New option: the customer did not say what is wrong |
+| "If a shop payment fails…" got the 1-day rule for a person, not the 5-day rule for a shop | The note search missed the shop note, because "fails" did not match "failed" | Word endings are ignored, and the two notes always come together |
+| A customer was offered a ticket after the case had gone to a person | Nothing tied the offer to the action | A check allows the offer only when there is a ticket button |
+| Fraud replies gave no last day for reporting | The date was left to the model | Code works it out |
+| A typical answer took 12 seconds | Our own speed limit left 6 seconds between requests | Up to 10 requests can follow each other, and scores leave out waiting for the limit |
+
 ## How it is tested
 - **`dev` (42 queries):** for tuning prompts. **`test` (71)** and **`real_world` (100):** for measuring only.
+- An answer is **fully right** only if the action, payment, date, amount, rule and language are all right and it is safe.
 - Correct answers come from `scripts/label_queries.py`. It has its own copy of the rules, and a test checks that both copies agree.
 - The AI versions are tested through Google's real library against a local stand-in for Gemini. That checks the code, not the quality of the AI's answers.

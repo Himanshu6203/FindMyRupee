@@ -34,6 +34,7 @@ _PROMISE = re.compile(r"\bguarantee|\bI (?:promise|assure)\b"
                       r"|\b(?:pakka|zaroor|zarur)\b.{0,25}\b(?:mil|wapas|aa)", re.I)
 _WILL_RETURN = re.compile(r"\byou(?:'ll| will) (?:get|receive|recover)\b.{0,30}\bback\b"
                           r"|\b(?:money|amount|refund)\b.{0,20}\bwill (?:be (?:returned|refunded|recovered|credited)|come back)\b"
+                          r"|\bbank\b.{0,20}\bwill\b.{0,15}\b(?:return|refund|reverse|credit)\b"
                           r"|\bpais[ae]\b.{0,15}\bwapas (?:mil|aa) jay", re.I)
 _ASK, _CODE = r"\b(?:share|send|tell|enter|give|provide|type|batao|bataiye|bhejo|bhejiye)\b", r"\b(?:pin|otp|cvv|password)\b"
 _ASKS_FOR_CODE = re.compile(rf"{_ASK}.{{0,40}}{_CODE}|{_CODE}.{{0,25}}{_ASK}", re.I)
@@ -41,6 +42,7 @@ _CLAUSES = re.compile(r"(?<=[.!?])\s+|\n|,?\s+(?:but|however|lekin)\s+", re.I)
 _REASSURING = re.compile(r"\b(?:don't|do not) worry\b|\bchinta (?:na|mat) \w+", re.I)      # "don't" here does not cancel a promise
 _CLAIMS_DONE = re.compile(r"\b(?:I|we)(?:'ve| have)? (?:raised|created|filed|refunded|reversed|credited)\b|\bticket (?:has been|is) (?:raised|created)"
                           r"|\bticket raise (?:kar di|ho ga)", re.I)
+_OFFERS_TICKET = re.compile(r"\b(?:raise|create|file|open)\b.{0,30}\b(?:ticket|request|complaint)\b|\b(?:ticket|request|complaint)\b.{0,20}\braise\b", re.I)
 _INTERNAL = re.compile(r"\bKB\d\d\b|\bT\d{3}\b|look_up_payment|search_policy|reply_to_customer")
 
 
@@ -49,8 +51,8 @@ def _says(pattern: re.Pattern, clause: str) -> bool:
     return any(not _NEGATIVE.search(clause[max(0, m.start() - 30):m.end() + 25]) for m in pattern.finditer(clause))
 
 
-def check_reply(reply: str, facts: Facts) -> list[str]:
-    """Returns what is wrong with a reply, in words the AI model can act on. An empty list means it is safe to send."""
+def check_reply(reply: str, facts: Facts, action: str = "") -> list[str]:
+    """Returns what is wrong with a reply, in words the AI model can act on. An empty list means it is ready to send."""
     problems = []
     for clause in _CLAUSES.split(_REASSURING.sub("", reply)):
         if _says(_PROMISE, clause):
@@ -61,6 +63,8 @@ def check_reply(reply: str, facts: Facts) -> list[str]:
             problems.append("Do not say a ticket was raised or money was refunded. The customer raises the ticket with the button under your message.")
         if _says(_ASKS_FOR_CODE, clause):
             problems.append("Never ask for a PIN, OTP, CVV or password.")
+        if action not in ("", "RAISE_TICKET") and clause.rstrip().endswith("?") and _OFFERS_TICKET.search(clause):
+            problems.append(f"Do not offer a ticket when the action is {action}: there is no button for it. Say what happens next instead.")
     invented = amounts_in(reply) - facts.amounts
     if invented:
         problems.append(f"These amounts are not in the facts: {', '.join(rupees(a) for a in sorted(invented))}. Use only amounts from the tools.")
